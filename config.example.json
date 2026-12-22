@@ -1,0 +1,34 @@
+{
+  "allowlist": {
+    "ips": []
+  },
+  "api": {
+    "host": "127.0.0.1",
+    "max_upload_bytes": 5242880,
+    "port": 8000
+  },
+  "detectors": {
+    "account_enumeration_threshold": 5,
+    "account_enumeration_window_minutes": 30,
+    "brute_force_threshold": 5,
+    "brute_force_window_minutes": 10,
+    "business_end_hour": 22,
+    "business_start_hour": 6,
+    "dns_tunnel_min_label_length": 40,
+    "dns_tunnel_min_queries": 3,
+    "failed_sudo_threshold": 3,
+    "failed_sudo_window_minutes": 10,
+    "impossible_travel_window_minutes": 60,
+    "port_scan_threshold": 10,
+    "port_scan_window_minutes": 10,
+    "rare_user_agent_max_count": 1,
+    "rare_user_agent_min_requests": 20,
+    "success_after_failures": 3,
+    "success_after_window_minutes": 30
+  },
+  "severity_weights": {},
+  "storage": {
+    "database_path": "network-log-analyser.db",
+    "retention_days": 90
+  }
+}

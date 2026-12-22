@@ -39,7 +39,8 @@ class Event:
         source_format: ``"auth"``, ``"apache"`` or ``"windows"``.
         event_type: Normalised category, e.g. ``login_success``,
             ``login_failure``, ``sudo``, ``http_request``,
-            ``network_connection``, ``privilege_granted``, ``other``.
+            ``network_connection``, ``privilege_granted``, ``sudo_failure``,
+            ``other``.
         ip: Source IP address, if present.
         user: Account involved, if present.
         port: Source port (SSH client port, etc.), if present.
@@ -72,7 +73,13 @@ class Event:
 
     @property
     def is_login_failure(self) -> bool:
-        return self.event_type == "login_failure" or self.success is False
+        # A failed sudo (event_type="sudo_failure", success=False) is an
+        # authentication failure but not a *login* failure, so it must
+        # not inflate login-failure counts or the brute-force rule.
+        return (
+            self.event_type in ("login_failure", "account_locked")
+            or (self.success is False and "login" in self.event_type)
+        )
 
     @property
     def is_login_success(self) -> bool:

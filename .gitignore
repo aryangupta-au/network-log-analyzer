@@ -19,3 +19,13 @@ reports/
 .vscode/
 .idea/
 .DS_Store
+
+# SQLite databases hold raw log evidence (usernames, IPs) -- never commit
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# Local config may contain allowlists of real infrastructure
+config.toml
+config.json

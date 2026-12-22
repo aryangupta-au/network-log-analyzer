@@ -29,6 +29,17 @@ suspicious_web_request
 off_hours_login
     Successful logins outside configured business hours.
 
+Five further rules live in :mod:`analyzer.detectors_extra` and are run
+by :func:`run_all_detectors` as well: impossible travel (approximate,
+no GeoIP), DNS tunnelling heuristics, rare user-agents, failed sudo
+bursts and account enumeration -- ten rules in total.
+
+Findings from allowlisted source IPs/CIDRs (``allowlisted_ips``) are
+suppressed by :func:`run_all_detectors`, and per-rule
+``severity_weights`` scale scores before bucketing.  Both default to
+no-ops and are normally set from a config file (see
+:mod:`analyzer.config`).
+
 Severity scoring: each rule has a base score; volume (how far past the
 threshold, how many distinct ports, ...) adds points up to a cap of 100.
 Scores bucket into low / medium / high / critical -- see
@@ -37,9 +48,10 @@ Scores bucket into low / medium / high / critical -- see
 
 from __future__ import annotations
 
+import ipaddress
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Iterable, Optional
 from urllib.parse import unquote
@@ -61,6 +73,19 @@ class DetectorConfig:
     success_after_window_minutes: int = 30  # ... within this look-back
     business_start_hour: int = 6          # off-hours = before 06:00 ...
     business_end_hour: int = 22           # ... or at/after 22:00
+    # --- v2 rules (analyzer/detectors_extra.py) ---
+    impossible_travel_window_minutes: int = 60   # distant logins within...
+    dns_tunnel_min_label_length: int = 40        # longest subdomain label
+    dns_tunnel_min_queries: int = 3              # ... repeated this often
+    rare_user_agent_min_requests: int = 20       # corpus size before rarity
+    rare_user_agent_max_count: int = 1           # seen at most this often
+    failed_sudo_threshold: int = 3               # failed sudo attempts ...
+    failed_sudo_window_minutes: int = 10         # ... within this window
+    account_enumeration_threshold: int = 5       # distinct invalid users ...
+    account_enumeration_window_minutes: int = 30  # ... within this window
+    # --- suppression / scoring policy (config file) ---
+    allowlisted_ips: tuple = ()           # IPs or CIDRs never reported
+    severity_weights: dict = field(default_factory=dict)  # rule_id -> factor
 
 
 def _evidence(events: Iterable[Event]) -> list[str]:
@@ -417,13 +442,62 @@ DETECTORS = (
     detect_off_hours_logins,
 )
 
+ALL_RULE_IDS = (
+    "brute_force", "port_scan", "privilege_escalation",
+    "suspicious_web_request", "off_hours_login",
+    "impossible_travel", "dns_tunnelling", "rare_user_agent",
+    "failed_sudo_burst", "account_enumeration",
+)
+
+
+def _is_allowlisted(ip: Optional[str], networks: list) -> bool:
+    if not ip or not networks:
+        return False
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(address in network for network in networks)
+
 
 def run_all_detectors(events: list[Event],
-                      config: Optional[DetectorConfig] = None) -> list[Finding]:
-    """Run every rule; findings sorted by score, highest first."""
+                      config=None) -> list[Finding]:
+    """Run every rule; findings sorted by score, highest first.
+
+    ``config`` may be a :class:`DetectorConfig`, an
+    :class:`analyzer.config.AppConfig` (anything with a
+    ``detector_config()`` method), or ``None`` for defaults.  Findings
+    whose source IP is allowlisted are suppressed, and per-rule
+    severity weights scale the 0-100 score (capped) before sorting.
+    """
+    if config is not None and hasattr(config, "detector_config"):
+        config = config.detector_config()
     config = config or DetectorConfig()
+
+    # Imported here to keep module import order simple: detectors_extra
+    # only needs models, and this keeps `import analyzer.detectors`
+    # free of any cycle.
+    from .detectors_extra import EXTRA_DETECTORS
+
     findings: list[Finding] = []
-    for detector in DETECTORS:
+    for detector in DETECTORS + EXTRA_DETECTORS:
         findings.extend(detector(events, config))
+
+    networks = []
+    for entry in config.allowlisted_ips or ():
+        try:
+            networks.append(ipaddress.ip_network(entry, strict=False))
+        except ValueError:
+            continue  # config loading validates; never crash detection
+    if networks:
+        findings = [f for f in findings if not _is_allowlisted(f.ip, networks)]
+
+    weights = config.severity_weights or {}
+    for finding in findings:
+        weight = weights.get(finding.rule_id)
+        if weight is not None and weight != 1.0:
+            finding.score = max(0, min(100, round(finding.score * weight)))
+            finding.metadata["severity_weight"] = weight
+
     findings.sort(key=lambda f: (-f.score, f.first_seen or datetime.min, f.rule_id))
     return findings

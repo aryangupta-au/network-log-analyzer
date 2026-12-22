@@ -130,21 +130,40 @@ def parse_auth_line(line: str, year: Optional[int] = None) -> Optional[Event]:
 
     if proc == "sudo" or msg.startswith("sudo:"):
         body = msg[len("sudo:"):].strip() if msg.startswith("sudo:") else msg
+        lowered = body.lower()
+        # Failed sudo shapes seen in the wild:
+        #   aryan : 3 incorrect password attempts ; TTY=... ; USER=root
+        #   aryan : user NOT in sudoers ; TTY=... ; USER=root
+        #   pam_unix(sudo:auth): authentication failure; logname=aryan ...
+        failed = any(marker in lowered for marker in (
+            "incorrect password", "authentication failure",
+            "not in sudoers", "not allowed to execute",
+            "a password is required"))
         m = _SUDO_RE.match(body)
-        if m:
-            fields = {k: v.strip() for k, v in _SUDO_FIELD_RE.findall(m.group("rest"))}
-            return make(
-                "sudo", user=m.group("user"),
-                extra={"target_user": fields.get("USER"),
-                       "command": fields.get("COMMAND"),
-                       "tty": fields.get("TTY"), "pwd": fields.get("PWD")},
-            )
-        return make("sudo", extra={"command": body})
+        fields = {}
+        user = None
+        if m and not body.startswith("pam_unix"):
+            user = m.group("user")
+            fields = {k: v.strip()
+                      for k, v in _SUDO_FIELD_RE.findall(m.group("rest"))}
+        if user is None:
+            user_match = re.search(r"\b(?:logname|user)=(\S+)", body)
+            user = user_match.group(1) if user_match else None
+        extra = {"target_user": fields.get("USER"),
+                 "command": fields.get("COMMAND"),
+                 "tty": fields.get("TTY"), "pwd": fields.get("PWD")}
+        if failed:
+            return make("sudo_failure", user=user, success=False,
+                        extra={**extra, "sudo_failed": True})
+        if m and not body.startswith("pam_unix"):
+            return make("sudo", user=user, extra=extra)
+        return make("sudo", user=user, extra={"command": body})
 
     m = _SSH_FAIL_RE.search(msg)
     if m:
         return make("login_failure", ip=m.group("ip"), user=m.group("user"),
-                    port=int(m.group("port")), success=False)
+                    port=int(m.group("port")), success=False,
+                    extra={"invalid_user": "invalid user" in msg})
     m = _SSH_OK_RE.search(msg)
     if m:
         return make("login_success", ip=m.group("ip"), user=m.group("user"),

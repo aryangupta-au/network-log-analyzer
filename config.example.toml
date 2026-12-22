@@ -1,0 +1,69 @@
+# Network Log Analyser -- example configuration.
+#
+# Copy to config.toml and pass it with --config (CLI) or ANALYZER_CONFIG
+# (API server).  Every value shown is the built-in default except where
+# noted, so deleting a line changes nothing.  Unknown keys are an error
+# on purpose: a typo must fail loudly, not silently disable a rule.
+# No secrets belong in this file -- the toolkit has no credentials.
+
+[detectors]
+# Brute force: failed logins from one IP inside the window.
+brute_force_threshold = 5
+brute_force_window_minutes = 10
+# Port scan: distinct destination ports from one IP inside the window.
+port_scan_threshold = 10
+port_scan_window_minutes = 10
+# Successful login after this many failures (look-back window).
+success_after_failures = 3
+success_after_window_minutes = 30
+# Business hours for the off-hours rule (24-hour clock, local log time).
+business_start_hour = 6
+business_end_hour = 22
+# Impossible travel: distant-network logins for one account (approximate,
+# based on IP network structure -- there is no GeoIP lookup).
+impossible_travel_window_minutes = 60
+# DNS tunnelling: longest subdomain label, and how many such hostnames
+# under one parent domain raise a finding.
+dns_tunnel_min_label_length = 40
+dns_tunnel_min_queries = 3
+# Rare user-agent: only judged once this many HTTP requests are seen,
+# and only for agents appearing at most this many times.
+rare_user_agent_min_requests = 20
+rare_user_agent_max_count = 1
+# Failed sudo burst: attempts by one account inside the window.
+failed_sudo_threshold = 3
+failed_sudo_window_minutes = 10
+# Account enumeration: distinct non-existent accounts from one IP.
+account_enumeration_threshold = 5
+account_enumeration_window_minutes = 30
+
+[allowlist]
+# Source IPs/CIDRs whose findings are suppressed -- for example your own
+# office range or an authorised vulnerability scanner.  Empty by default;
+# the ranges below are documentation examples only, not real allowlists.
+ips = []
+# ips = ["192.168.1.0/24", "203.0.113.10"]
+
+[severity_weights]
+# Optional per-rule score multipliers (0 to 3), applied to the 0-100
+# score before severity bucketing.  Uncomment to tune; omitted = 1.0.
+# brute_force = 1.2
+# off_hours_login = 0.5
+
+[storage]
+# SQLite database for events/findings.  When set, `analyze`/`report`
+# store results here even without --db.  Delete the line (or the whole
+# section) to keep the CLI stateless.
+database_path = "network-log-analyser.db"
+# Delete stored runs/events/findings older than this many days whenever
+# new results are stored.  Omit to keep everything.
+retention_days = 90
+
+[api]
+# Bind address for `python -m analyzer serve` / `python -m analyzer.api`.
+# Keep 127.0.0.1 unless the API sits behind a reverse proxy with auth --
+# the API itself has no authentication (see README).
+host = "127.0.0.1"
+port = 8000
+# Largest accepted POST /analyze body, in bytes (5 MiB).
+max_upload_bytes = 5242880

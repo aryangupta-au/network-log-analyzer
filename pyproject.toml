@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "network-log-analyser"
+version = "2.0.0"
+description = "Security log analysis and threat detection toolkit: auth.log, Apache and Windows event log parsing, ten detection rules, SQLite storage and a REST API."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Aryan Gupta" }]
+keywords = ["security", "log-analysis", "threat-detection", "siem", "blue-team"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+    "Topic :: System :: Logging",
+]
+# Standard library only: no runtime dependencies.
+dependencies = []
+
+[project.optional-dependencies]
+# Only needed if you swap the stdlib WSGI transport for FastAPI
+# (see "Swapping in FastAPI" in the README).
+fastapi = ["fastapi>=0.110", "uvicorn>=0.29"]
+
+[project.scripts]
+network-log-analyser = "analyzer.cli:main"
+network-log-analyser-api = "analyzer.api:main"
+
+[tool.setuptools]
+packages = ["analyzer"]

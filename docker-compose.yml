@@ -1,0 +1,49 @@
+# Network Log Analyser -- local API stack.
+#
+#   docker compose up --build
+#   curl http://127.0.0.1:8000/health
+#
+# The port is published on localhost only on purpose: the API has no
+# authentication.  To expose it beyond this machine, put a reverse
+# proxy with auth and TLS in front rather than widening this binding.
+# Findings persist in the named volume below; no secrets are required.
+
+services:
+  analyser:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: network-log-analyser:2.0.0
+    container_name: network-log-analyser
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ANALYZER_DB: /data/network-log-analyser.db
+      ANALYZER_HOST: 0.0.0.0
+      ANALYZER_PORT: "8000"
+      # ANALYZER_CONFIG: /app/config.toml   # mount your own config to use
+    volumes:
+      - analyser-data:/data
+      # - ./config.toml:/app/config.toml:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+
+volumes:
+  analyser-data:
+    name: network-log-analyser-data

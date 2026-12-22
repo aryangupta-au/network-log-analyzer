@@ -6,8 +6,11 @@ A security log analysis and threat detection toolkit in Python, built by
 [Aryan Gupta](https://github.com/aryangupta-au). It parses three common log
 formats — Linux `auth.log`, Apache combined access logs and Windows-style
 event log text exports — normalises every line into one event model, runs
-five detection rules over the result, and produces a terminal summary plus
-JSON and standalone HTML reports.
+ten detection rules over the result, and produces a terminal summary plus
+JSON and standalone HTML reports. Version 2 adds a REST API, SQLite
+storage, TOML/JSON configuration with an IP allowlist and per-rule
+severity weights, five further detectors, and Docker/CI packaging —
+still with zero third-party dependencies.
 
 **Standard library only.** No dependencies to install, no network calls, and
 the bundled sample data is fully synthetic (fictional users and RFC 5737
@@ -18,9 +21,11 @@ documentation IP addresses such as `203.0.113.45`).
 - **Three parsers, one event model** — auth, Apache and Windows lines all
   become the same `Event` dataclass, so detectors never care which format a
   line came from. Format is auto-detected per file.
-- **Five detection rules** — brute-force logins, port-scan pattern,
+- **Ten detection rules** — brute-force logins, port-scan pattern,
   privilege escalation, suspicious web requests (scanner user-agents, path
-  traversal, SQL injection and XSS fragments), and off-hours logins.
+  traversal, SQL injection and XSS fragments), off-hours logins, plus
+  (v2) impossible travel, DNS tunnelling heuristics, rare user-agents,
+  failed sudo bursts and account enumeration.
 - **Severity scoring** — every finding scores 0–100 and buckets into
   low / medium / high / critical, with the raw log lines attached as
   evidence.
@@ -33,36 +38,60 @@ documentation IP addresses such as `203.0.113.45`).
 - **Synthetic sample generator** — deterministic, seeded generation of a
   realistic attack scenario across all three formats, so the toolkit can be
   demonstrated and tested without real logs.
-- **Tunable thresholds** — brute-force and port-scan thresholds/windows and
-  business hours are CLI flags.
-- **76 unit tests** covering every parser, every detector, report
-  generation, the sample generator and the CLI.
+- **Tunable thresholds** — every rule's thresholds/windows and business
+  hours are CLI flags and/or config-file values.
+- **REST API** — `POST /analyze`, `GET /findings`, `GET /findings/{id}`,
+  `GET /stats`, `GET /health`, implemented on the standard-library WSGI
+  interface but structured like FastAPI (routes, dataclass models,
+  dependency injection), so swapping in FastAPI is mechanical.
+- **SQLite storage** — events, findings and analysis runs persist in one
+  file, shared between the CLI (`--db`) and the API, with severity/rule/
+  IP/user filtering and retention cleanup.
+- **Config file** — TOML or JSON (`config.example.toml`): thresholds,
+  allowlisted source IPs/CIDRs, per-rule severity weights, storage and
+  API settings, strictly validated so typos fail loudly.
+- **Docker + CI** — a non-root `Dockerfile`, a localhost-only
+  `docker-compose.yml` with a persistent volume and healthcheck, and a
+  GitHub Actions matrix (Python 3.10–3.13) running compile checks and
+  the full suite.
+- **156 unit tests** covering every parser, every detector, report
+  generation, the sample generator, the CLI, storage, config and API.
 
 ## Architecture
 
 ![Architecture diagram: log sources flow into parsers, a normalised event model, detection rules, and terminal, JSON and HTML reports](assets/architecture.svg)
 
 ```text
-sample_logs/ or your logs
-  auth.log ──────┐
-  access.log ────┼─► parsers.py ─► normalised Event list ─► detectors.py ─► Findings
-  windows.log ───┘   (auto-detect)      (models.py)        (5 rules,        │
-                                                            scored)         ▼
-                                              report.py ─► terminal summary
-                                                        ├─► report.json
-                                                        └─► report.html
+sample_logs/ or your logs                config.toml / config.json
+  auth.log ──────┐                              │  thresholds, allowlist,
+  access.log ────┼─► parsers.py ─► normalised   │  severity weights
+  windows.log ───┘   (auto-detect)  Event list  ▼
+                                  (models.py)   config.py ─► AppConfig
+                                       │                     │
+                                       ▼                     ▼
+                          detectors.py + detectors_extra.py ─► Findings
+                                       │              (10 rules, scored)
+              ┌────────────────────────┼────────────────────────┐
+              ▼                        ▼                        ▼
+        report.py                storage.py                 api.py
+     terminal / JSON / HTML    SQLite: runs, events,    REST API (WSGI,
+                               findings + retention     FastAPI-shaped)
   sample_data.py ─► generates the synthetic sample_logs/
-  cli.py ─────────► analyze · generate-sample · report
+  cli.py ─────────► analyze · generate-sample · report · serve · findings
 ```
 
 | Module | Responsibility |
 | --- | --- |
 | `analyzer/models.py` | `Event` and `Finding` dataclasses, severity buckets |
 | `analyzer/parsers.py` | The three format parsers plus format auto-detection |
-| `analyzer/detectors.py` | The five detection rules and `DetectorConfig` thresholds |
+| `analyzer/detectors.py` | Five core detection rules, `DetectorConfig`, allowlist/weights |
+| `analyzer/detectors_extra.py` | Five v2 rules: impossible travel, DNS tunnelling, rare user-agent, failed sudo burst, account enumeration |
 | `analyzer/report.py` | Summary statistics, JSON and standalone HTML reports |
+| `analyzer/config.py` | TOML/JSON config loading, validation, env overrides |
+| `analyzer/storage.py` | SQLite runs/events/findings, filtered queries, retention |
+| `analyzer/api.py` | REST API on stdlib WSGI, structured like FastAPI |
 | `analyzer/sample_data.py` | Seeded synthetic log generator |
-| `analyzer/cli.py` | `argparse` CLI with three subcommands |
+| `analyzer/cli.py` | `argparse` CLI: analyze, generate-sample, report, serve, findings |
 | `main.py` | Convenience entry point (same as `python -m analyzer`) |
 
 Design choices worth noting:
@@ -120,6 +149,11 @@ block) and 5156/5157 (network connection permitted/blocked, carrying
 | `privilege_escalation` | Sudo to root / sensitive sudo commands; Windows 4672, 4720, 4732, 4740; **a successful login after ≥ 3 failures** from the same IP/account in 30 minutes | The guessing worked, persistence via new accounts/groups, reading `/etc/shadow`, shell escapes |
 | `suspicious_web_request` | Scanner user-agents (sqlmap, nikto, nmap, hydra, …) or attack patterns in the path | Directory traversal (including `%2e%2e` encoding), `/etc/passwd`, `.env`/`.git` probes, SQL injection and XSS fragments, admin-panel probing |
 | `off_hours_login` | Successful login outside 06:00–22:00 | Valid credentials used at unusual times; deep-night logins score higher |
+| `impossible_travel` | Same account, distant source networks, ≤ 60 minutes apart | Shared/compromised credentials. **Approximate**: distance is inferred from IP network structure (different /8 or /16), with no GeoIP lookup — VPN/NAT changes can false-positive, and the finding says so |
+| `dns_tunnelling` | ≥ 3 hostnames under one parent domain with a ≥ 40-character, high-entropy subdomain label | Data encoded into DNS names to bypass egress controls (iodine/dnscat shape) |
+| `rare_user_agent` | User-agent seen once among ≥ 20 HTTP requests (scanners excluded — already covered above) | One-off scripted clients, forgotten automation, hand-rolled probing tools |
+| `failed_sudo_burst` | ≥ 3 failed sudo attempts by one account in 10 minutes | Someone already logged in pushing at the privilege boundary; "not in sudoers" scores higher |
+| `account_enumeration` | ≥ 5 distinct *non-existent* accounts from one IP in 30 minutes | Account discovery ahead of a targeted password attack, as opposed to guessing one password |
 
 Severity is a 0–100 score per finding: a base score for the rule plus
 points for volume (how far past the threshold, how many distinct ports,
@@ -186,6 +220,130 @@ python3 -m analyzer analyze exported-events.txt --format windows
 > operational detail. The `.gitignore` blocks committing `*.log` files
 > (except the synthetic samples) and generated reports — keep it that way.
 
+## Configuration
+
+Copy `config.example.toml` (or `config.example.json` — same shape) to
+`config.toml` and pass `--config config.toml`, or set
+`ANALYZER_CONFIG`. Every key is optional; shown values are the
+defaults. Unknown keys, bad CIDRs and out-of-range values are errors
+that name the offending key, because a silently ignored typo in a
+security tool's config is worse than a loud failure.
+
+| Section | Keys | Purpose |
+| --- | --- | --- |
+| `[detectors]` | one key per threshold/window (see example) | Tune all ten rules and business hours |
+| `[allowlist]` | `ips = ["192.168.1.0/24", ...]` | Suppress findings from your office range or authorised scanner |
+| `[severity_weights]` | `brute_force = 1.2`, … (0–3) | Scale a rule's 0–100 score before severity bucketing |
+| `[storage]` | `database_path`, `retention_days` | SQLite file; delete stored data older than N days on each write |
+| `[api]` | `host`, `port`, `max_upload_bytes` | API bind address and upload cap (default 5 MiB) |
+
+Precedence, lowest to highest: built-in defaults → config file →
+environment (`ANALYZER_DB`, `ANALYZER_HOST`, `ANALYZER_PORT`) →
+explicit CLI flags. `--allow-ip IP_OR_CIDR` (repeatable) adds to the
+config allowlist for a single run. No secrets belong in the config
+file — the toolkit has no credentials, and `config.toml`/`config.json`
+are git-ignored because an allowlist describes real infrastructure.
+
+```bash
+python3 -m analyzer analyze sample_logs/*.log --year 2026 \
+    --config config.toml --db analyser.db
+python3 -m analyzer findings --db analyser.db --severity high --limit 20
+```
+
+## REST API
+
+```bash
+python3 -m analyzer serve --db analyser.db --port 8000
+# or: ANALYZER_DB=analyser.db python3 -m analyzer.api --port 8000
+```
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/health` | Liveness probe: status, version, stored counts |
+| `GET` | `/` | Service index: endpoints and rule list |
+| `GET` | `/openapi.json` | Machine-readable endpoint description |
+| `POST` | `/analyze` | Analyse uploaded log text, store it, return summary + findings (`201`) |
+| `GET` | `/findings` | Stored findings, highest score first; filters: `severity`, `rule`, `ip`, `user`, `min_score`, `limit`, `offset` |
+| `GET` | `/findings/{id}` | One stored finding with evidence and metadata |
+| `GET` | `/stats` | Aggregate counts by severity, rule, format and type |
+
+```bash
+# Analyse the synthetic sample (labelled sample data, not real logs)
+python3 - <<'EOF'
+import json, pathlib, urllib.request
+body = json.dumps({
+    "log_text": pathlib.Path("sample_logs/auth.log").read_text(),
+    "format": "auth", "year": 2026, "source": "synthetic sample",
+}).encode()
+request = urllib.request.Request(
+    "http://127.0.0.1:8000/analyze", data=body,
+    headers={"Content-Type": "application/json"})
+print(urllib.request.urlopen(request).read().decode()[:400])
+EOF
+
+curl 'http://127.0.0.1:8000/findings?severity=critical&limit=5'
+curl http://127.0.0.1:8000/stats
+```
+
+`POST /analyze` also accepts a raw `text/plain` body, with
+`?format=auth&year=2026` in the query string. Errors are JSON
+(`{"detail": "..."}`) with conventional status codes: `400` malformed
+JSON, `404` unknown endpoint/finding, `405` wrong method, `413`
+upload over `max_upload_bytes`, `415` unsupported media type, `422`
+validation failures (unknown fields, bad format, undetectable log).
+
+> **No authentication.** This is a single-operator analyst tool. The
+> default bind is `127.0.0.1`; keep it there, or put a reverse proxy
+> with auth and TLS in front. Findings contain raw log evidence, so
+> responses are `Cache-Control: no-store`.
+
+### Why WSGI, and swapping in FastAPI
+
+The API is deliberately structured like a FastAPI app — a route
+table, dataclass request/response models (`AnalyzeRequest`,
+`HealthResponse`, …), dependency-style injection of config and
+storage — but the transport is the standard-library WSGI interface
+(`wsgiref`), so it runs anywhere Python does with nothing to install.
+To swap in FastAPI: `pip install ".[fastapi]"`, then re-declare the
+same routes with `@app.get`/`@app.post`, turn the dataclasses into
+Pydantic models (same fields), inject `Dependencies` via `Depends`,
+and call the identical handler logic (parse → detect → store). Only
+the transport glue in `analyzer/api.py` changes; parsers, detectors,
+config and storage are untouched.
+
+## Docker
+
+```bash
+docker compose up --build
+curl http://127.0.0.1:8000/health
+```
+
+The image (`python:3.12-slim`, non-root user, no dependencies to
+install) serves the API with the SQLite database on the
+`network-log-analyser-data` volume at `/data`, so findings survive
+container replacement. Compose publishes the port on **localhost
+only**, drops all capabilities, runs read-only with a healthcheck,
+and needs no secrets. To use your own config, uncomment the
+`ANALYZER_CONFIG` environment line and the `config.toml` mount in
+`docker-compose.yml`. Plain Docker works too:
+
+```bash
+docker build -t network-log-analyser .
+docker run --rm -p 127.0.0.1:8000:8000 -v analyser-data:/data network-log-analyser
+```
+
+## Storage
+
+`--db PATH` (or `storage.database_path` / `ANALYZER_DB`) stores every
+run's events and findings in SQLite (`analysis_runs`, `events`,
+`findings` tables, indexed by severity/rule/IP). The CLI and API
+share the file, so CLI-stored findings are immediately queryable over
+HTTP and vice versa. `retention_days` deletes runs/events/findings
+older than the cutoff (by ingestion time) whenever new results are
+stored. Stored rows contain raw log evidence — usernames, IPs,
+commands — so `*.db` is git-ignored and backups deserve the same care
+as the logs themselves.
+
 ## Example output
 
 Running the analyser over the synthetic sample scenario (an SSH brute
@@ -246,18 +404,32 @@ for feeding into other tooling.
 python3 -m unittest discover -v
 ```
 
-76 tests, organised by pipeline stage:
+156 tests, organised by pipeline stage:
 
 - `tests/test_parsers.py` — each format's line shapes, timestamp variants,
   malformed-line handling and format auto-detection.
-- `tests/test_detectors.py` — every rule's trigger, below-threshold
-  silence, window behaviour and scoring order.
+- `tests/test_detectors.py` — the five core rules' triggers,
+  below-threshold silence, window behaviour and scoring order.
+- `tests/test_detectors_extra.py` — the five v2 rules, including the
+  failed-sudo and invalid-user parser shapes they depend on, plus
+  allowlist suppression and severity weights.
 - `tests/test_report_and_cli.py` — summary statistics, JSON/HTML report
   structure, HTML escaping of attacker-controlled text, the sample
-  generator, and CLI smoke tests for all three subcommands.
+  generator, and CLI smoke tests.
+- `tests/test_storage.py` — SQLite round-trips, every filter, stats,
+  retention cleanup, persistence, and SQL-injection inertness.
+- `tests/test_config.py` — TOML/JSON loading (including the Python 3.10
+  fallback parser), strict validation, env overrides, and CLI
+  `--config`/`--db`/`--allow-ip` wiring and precedence.
+- `tests/test_api.py` — every endpoint through an in-process WSGI
+  client: status codes, validation, upload cap, filters, allowlist.
 
-A test also asserts the bundled sample scenario triggers **all five**
-rules, so the demo data can never silently stop demonstrating a detector.
+A test also asserts the bundled sample scenario triggers **exactly the
+five core rules**, so the demo data can never silently stop
+demonstrating a detector — and the v2 rules stay quiet on ordinary
+office traffic. CI (`.github/workflows/ci.yml`) runs byte-compilation
+plus the full suite on Python 3.10–3.13 for every push and pull
+request.
 
 ## Project structure
 
@@ -268,13 +440,23 @@ network-log-analyzer/
 │   ├── __main__.py        # python -m analyzer
 │   ├── models.py          # Event / Finding dataclasses
 │   ├── parsers.py         # auth, Apache, Windows parsers
-│   ├── detectors.py       # five detection rules
+│   ├── detectors.py       # five core detection rules + allowlist/weights
+│   ├── detectors_extra.py # five v2 detection rules
 │   ├── report.py          # summary stats, JSON + HTML reports
+│   ├── config.py          # TOML/JSON config, validation, env overrides
+│   ├── storage.py         # SQLite runs/events/findings + retention
+│   ├── api.py             # REST API (stdlib WSGI, FastAPI-shaped)
 │   ├── sample_data.py     # synthetic sample generator
-│   └── cli.py             # argparse CLI
+│   └── cli.py             # argparse CLI (5 subcommands)
 ├── sample_logs/           # synthetic auth.log, access.log, windows.log
-├── tests/                 # 76 unit tests
+├── tests/                 # 156 unit tests
 ├── assets/                # banner, architecture and report-preview SVGs
+├── config.example.toml    # annotated example configuration
+├── config.example.json    # same configuration as JSON
+├── Dockerfile             # non-root API image, /data volume
+├── docker-compose.yml     # localhost-only stack with healthcheck
+├── .github/workflows/ci.yml
+├── pyproject.toml         # packaging; zero runtime dependencies
 ├── main.py
 └── README.md
 ```
@@ -287,15 +469,22 @@ network-log-analyzer/
   hosts in different timezones needs care.
 - The Windows format is a text-export model (`key=value` per line), not the
   binary `.evtx` format.
-- Rules are deliberately explainable heuristics with fixed thresholds, not
-  machine learning; tuning them for a real environment (allow-lists for
-  known scanners, per-user baselines) is future work.
+- Rules are deliberately explainable heuristics with configurable
+  thresholds, not machine learning; per-user baselines are future work.
+- Impossible travel is approximate (IP network structure, no GeoIP) and
+  DNS tunnelling needs hostname-bearing fields in the input; both are
+  triage signals, not proof.
+- The API has no authentication and SQLite suits a single operator /
+  small team; a multi-user deployment wants a reverse proxy with auth
+  in front and, eventually, a client-server database.
 
 ## Roadmap
 
 - [ ] Live tailing mode (`--follow`) with incremental detection
-- [ ] Allow-list / suppression file for known scanners and admin hosts
+- [x] Allow-list / suppression for known scanners and admin hosts (config)
+- [x] REST API + SQLite storage with retention (v2)
 - [ ] GeoIP and reverse-DNS enrichment for external source IPs
+      (would upgrade impossible travel from approximate to geographic)
 - [ ] Additional formats: Nginx error log, AWS CloudTrail JSON, syslog RFC 5424
 - [ ] Baseline mode: learn each user's usual hours and IPs, flag deviations
 - [ ] Export findings in CEF/syslog format for SIEM ingestion
@@ -318,6 +507,12 @@ network-log-analyzer/
   HTML report, so escaping them is a security requirement, not polish —
   there is a unit test that tries to inject a `<script>` tag through a
   finding.
+- **Config strictness is a security feature.** Rejecting unknown keys
+  and bad CIDRs at load time means a typo'd allowlist fails loudly at
+  startup instead of silently suppressing nothing — or everything.
+- **A transport you can swap beats a framework you must install.**
+  Keeping the API FastAPI-shaped on stdlib WSGI preserved the
+  zero-dependency promise without painting the project into a corner.
 - **Synthetic data makes security tooling testable.** A seeded generator
   with a scripted attack scenario gives deterministic tests, a safe demo,
   and a regression check that every rule still fires — without ever
