@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="540" viewBox="0 0 1200 540" role="img" aria-labelledby="title desc">
+  <title id="title">Network Log Analyser architecture</title>
+  <desc id="desc">Pipeline: log sources flow into parsers, a normalised event model, detection rules, and terminal, JSON and HTML reports.</desc>
+  <defs>
+    <linearGradient id="head" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0b2a4a"/>
+      <stop offset="1" stop-color="#0e7490"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#0e7490"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="540" fill="#f8fafc"/>
+  <rect width="1200" height="76" fill="url(#head)"/>
+  <text x="48" y="38" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="27" font-weight="700" fill="#ffffff">Architecture</text>
+  <text x="48" y="62" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#bae6fd">One normalised event model, so detectors never care which format a line came from</text>
+
+  <g font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <!-- Column headings -->
+    <g font-size="14" font-weight="700" fill="#64748b" letter-spacing="1.5">
+      <text x="48" y="118">LOG SOURCES</text>
+      <text x="318" y="118">PARSERS</text>
+      <text x="552" y="118">EVENT MODEL</text>
+      <text x="772" y="118">DETECTORS</text>
+      <text x="1012" y="118">REPORTS</text>
+    </g>
+
+    <!-- Sources -->
+    <g font-size="17" font-weight="600" fill="#0f172a">
+      <rect x="48" y="134" width="196" height="86" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="70" y="170">Linux auth.log</text>
+      <text x="70" y="196" font-size="14" font-weight="400" fill="#64748b">sshd · sudo · sessions</text>
+
+      <rect x="48" y="238" width="196" height="86" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="70" y="274">Apache access log</text>
+      <text x="70" y="300" font-size="14" font-weight="400" fill="#64748b">combined format</text>
+
+      <rect x="48" y="342" width="196" height="86" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="70" y="378">Windows events</text>
+      <text x="70" y="404" font-size="14" font-weight="400" fill="#64748b">EventID text export</text>
+    </g>
+
+    <!-- Parsers -->
+    <rect x="318" y="134" width="160" height="294" rx="12" fill="#ecfeff" stroke="#67e8f9"/>
+    <g font-size="16" fill="#164e63">
+      <text x="340" y="176" font-weight="700" fill="#0e7490">parsers.py</text>
+      <text x="340" y="214">auth parser</text>
+      <text x="340" y="248">Apache parser</text>
+      <text x="340" y="282">Windows parser</text>
+      <text x="340" y="330" font-size="14" fill="#64748b">format auto-detect</text>
+      <text x="340" y="354" font-size="14" fill="#64748b">comments skipped</text>
+      <text x="340" y="378" font-size="14" fill="#64748b">unknown lines kept</text>
+    </g>
+
+    <!-- Event model -->
+    <rect x="552" y="134" width="146" height="294" rx="12" fill="#0b2a4a"/>
+    <g font-size="15" fill="#e0f2fe">
+      <text x="572" y="176" font-weight="700" fill="#ffffff">Event</text>
+      <text x="572" y="212">timestamp</text>
+      <text x="572" y="240">event type</text>
+      <text x="572" y="268">IP · user · port</text>
+      <text x="572" y="296">destination</text>
+      <text x="572" y="324">path · status · UA</text>
+      <text x="572" y="352">success flag</text>
+      <text x="572" y="392" font-size="13" fill="#7dd3fc">models.py</text>
+    </g>
+
+    <!-- Detectors -->
+    <rect x="772" y="134" width="166" height="294" rx="12" fill="#fff7ed" stroke="#fdba74"/>
+    <g font-size="15.5" fill="#7c2d12">
+      <text x="792" y="172" font-weight="700" fill="#c2410c">detectors.py</text>
+      <text x="792" y="208">Brute force</text>
+      <text x="792" y="240">Port scan</text>
+      <text x="792" y="272">Privilege escalation</text>
+      <text x="792" y="304">Suspicious web</text>
+      <text x="792" y="336">Off-hours login</text>
+      <text x="792" y="382" font-size="13.5" fill="#9a3412">severity score 0–100</text>
+      <text x="792" y="404" font-size="13.5" fill="#9a3412">evidence attached</text>
+    </g>
+
+    <!-- Reports -->
+    <g font-size="16" font-weight="600" fill="#0f172a">
+      <rect x="1012" y="134" width="140" height="86" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="1032" y="170">Terminal</text>
+      <text x="1032" y="196" font-size="13.5" font-weight="400" fill="#64748b">summary + timeline</text>
+
+      <rect x="1012" y="238" width="140" height="86" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="1032" y="274">JSON report</text>
+      <text x="1032" y="300" font-size="13.5" font-weight="400" fill="#64748b">machine-readable</text>
+
+      <rect x="1012" y="342" width="140" height="86" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="1032" y="378">HTML report</text>
+      <text x="1032" y="404" font-size="13.5" font-weight="400" fill="#64748b">standalone file</text>
+    </g>
+
+    <!-- Arrows -->
+    <g stroke="#0e7490" stroke-width="3" fill="none">
+      <path d="M244 177 H306" marker-end="url(#arrow)"/>
+      <path d="M244 281 H306" marker-end="url(#arrow)"/>
+      <path d="M244 385 H306" marker-end="url(#arrow)"/>
+      <path d="M478 281 H540" marker-end="url(#arrow)"/>
+      <path d="M698 281 H760" marker-end="url(#arrow)"/>
+      <path d="M938 281 H978 V177 H1000" marker-end="url(#arrow)"/>
+      <path d="M938 281 H1000" marker-end="url(#arrow)"/>
+      <path d="M938 281 H978 V385 H1000" marker-end="url(#arrow)"/>
+    </g>
+
+    <text x="48" y="486" font-size="15" fill="#475569">CLI (cli.py):  analyze  ·  generate-sample  ·  report        Synthetic sample data: sample_data.py  →  sample_logs/</text>
+    <text x="48" y="514" font-size="15" fill="#475569">Tests mirror the pipeline: parsers → detectors → reports/CLI (76 unit tests, standard library only).</text>
+  </g>
+</svg>

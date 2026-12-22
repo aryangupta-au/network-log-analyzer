@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">Network Log Analyser</title>
+  <desc id="desc">Security Log Analysis and Threat Detection Toolkit banner</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b2a4a"/>
+      <stop offset="0.55" stop-color="#0c4a6e"/>
+      <stop offset="1" stop-color="#0e7490"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" fill="none" stroke="#ffffff" stroke-opacity="0.05"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" fill="url(#bg)"/>
+  <rect width="1200" height="320" fill="url(#grid)"/>
+  <circle cx="1080" cy="-40" r="210" fill="#22d3ee" opacity="0.10"/>
+  <circle cx="1150" cy="300" r="150" fill="#2dd4bf" opacity="0.08"/>
+
+  <!-- Abstract log lines with a detection pulse, right side -->
+  <g opacity="0.9">
+    <rect x="820" y="62" width="300" height="196" rx="14" fill="#082f49" fill-opacity="0.55" stroke="#7dd3fc" stroke-opacity="0.35"/>
+    <circle cx="848" cy="88" r="5" fill="#f87171"/>
+    <circle cx="868" cy="88" r="5" fill="#fbbf24"/>
+    <circle cx="888" cy="88" r="5" fill="#34d399"/>
+    <g stroke-linecap="round" stroke-width="7">
+      <line x1="846" y1="122" x2="1010" y2="122" stroke="#bae6fd" stroke-opacity="0.75"/>
+      <line x1="846" y1="146" x2="1094" y2="146" stroke="#bae6fd" stroke-opacity="0.45"/>
+      <line x1="846" y1="170" x2="962"  y2="170" stroke="#fca5a5" stroke-opacity="0.95"/>
+      <line x1="846" y1="194" x2="1052" y2="194" stroke="#bae6fd" stroke-opacity="0.45"/>
+      <line x1="846" y1="218" x2="990"  y2="218" stroke="#bae6fd" stroke-opacity="0.65"/>
+    </g>
+    <polyline points="846,238 900,238 922,214 946,252 968,238 1094,238"
+              fill="none" stroke="url(#accent)" stroke-width="4"
+              stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+
+  <!-- Shield mark -->
+  <g transform="translate(64,58)">
+    <path d="M36 0 L72 13 V42 C72 66 56 84 36 94 C16 84 0 66 0 42 V13 Z"
+          fill="none" stroke="url(#accent)" stroke-width="5" stroke-linejoin="round"/>
+    <polyline points="18,48 31,61 55,33" fill="none" stroke="#ffffff"
+              stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <text x="64" y="202" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="54" font-weight="700" fill="#ffffff" letter-spacing="-0.5">Network Log Analyser</text>
+  <text x="66" y="238" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="23" fill="#bae6fd">Security Log Analysis &amp; Threat Detection Toolkit</text>
+
+  <g font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="600">
+    <rect x="64" y="260" width="118" height="32" rx="16" fill="#ffffff" fill-opacity="0.12" stroke="#7dd3fc" stroke-opacity="0.5"/>
+    <text x="123" y="281" fill="#e0f2fe" text-anchor="middle">Linux auth.log</text>
+    <rect x="194" y="260" width="92" height="32" rx="16" fill="#ffffff" fill-opacity="0.12" stroke="#7dd3fc" stroke-opacity="0.5"/>
+    <text x="240" y="281" fill="#e0f2fe" text-anchor="middle">Apache</text>
+    <rect x="298" y="260" width="104" height="32" rx="16" fill="#ffffff" fill-opacity="0.12" stroke="#7dd3fc" stroke-opacity="0.5"/>
+    <text x="350" y="281" fill="#e0f2fe" text-anchor="middle">Windows</text>
+    <rect x="414" y="260" width="150" height="32" rx="16" fill="#ffffff" fill-opacity="0.12" stroke="#7dd3fc" stroke-opacity="0.5"/>
+    <text x="489" y="281" fill="#e0f2fe" text-anchor="middle">Python · stdlib only</text>
+  </g>
+</svg>

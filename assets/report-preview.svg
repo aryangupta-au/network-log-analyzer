@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">HTML report preview</title>
+  <desc id="desc">Mockup of the standalone HTML security report generated from the synthetic sample logs, showing summary cards, severity badges, findings and an hourly timeline.</desc>
+  <defs>
+    <linearGradient id="head" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0b2a4a"/>
+      <stop offset="1" stop-color="#0e7490"/>
+    </linearGradient>
+    <clipPath id="window"><rect x="60" y="40" width="1080" height="640" rx="18"/></clipPath>
+  </defs>
+
+  <rect width="1200" height="720" fill="#e2e8f0"/>
+  <rect x="60" y="40" width="1080" height="640" rx="18" fill="#f1f5f9"/>
+  <g clip-path="url(#window)" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <!-- Browser chrome -->
+    <rect x="60" y="40" width="1080" height="46" fill="#e2e8f0"/>
+    <circle cx="92" cy="63" r="7" fill="#f87171"/>
+    <circle cx="118" cy="63" r="7" fill="#fbbf24"/>
+    <circle cx="144" cy="63" r="7" fill="#34d399"/>
+    <rect x="180" y="50" width="560" height="27" rx="13.5" fill="#ffffff"/>
+    <text x="202" y="68" font-size="14" fill="#64748b">reports/report.html</text>
+    <text x="1116" y="68" font-size="13" fill="#64748b" text-anchor="end">synthetic sample data</text>
+
+    <!-- Report header -->
+    <rect x="60" y="86" width="1080" height="112" fill="url(#head)"/>
+    <text x="104" y="132" font-size="29" font-weight="700" fill="#ffffff">Network Log Analyser — Security Report</text>
+    <text x="104" y="160" font-size="15" fill="#bae6fd">Sources: sample_logs/auth.log · access.log · windows.log</text>
+    <g font-size="13" font-weight="700" fill="#ffffff">
+      <rect x="104" y="170" width="104" height="22" rx="11" fill="#b91c1c"/>
+      <text x="156" y="185" text-anchor="middle">critical: 5</text>
+      <rect x="218" y="170" width="76" height="22" rx="11" fill="#ea580c"/>
+      <text x="256" y="185" text-anchor="middle">high: 7</text>
+      <rect x="304" y="170" width="98" height="22" rx="11" fill="#d97706"/>
+      <text x="353" y="185" text-anchor="middle">medium: 6</text>
+      <rect x="412" y="170" width="70" height="22" rx="11" fill="#2563eb"/>
+      <text x="447" y="185" text-anchor="middle">low: 0</text>
+    </g>
+
+    <!-- Summary cards -->
+    <g>
+      <g>
+        <rect x="104" y="220" width="152" height="86" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+        <text x="124" y="262" font-size="32" font-weight="700" fill="#0f172a">177</text>
+        <text x="124" y="288" font-size="12" letter-spacing="1" fill="#64748b">EVENTS ANALYSED</text>
+      </g>
+      <g>
+        <rect x="272" y="220" width="152" height="86" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+        <text x="292" y="262" font-size="32" font-weight="700" fill="#0f172a">36</text>
+        <text x="292" y="288" font-size="12" letter-spacing="1" fill="#64748b">FAILED LOGINS</text>
+      </g>
+      <g>
+        <rect x="440" y="220" width="152" height="86" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+        <text x="460" y="262" font-size="32" font-weight="700" fill="#0f172a">14</text>
+        <text x="460" y="288" font-size="12" letter-spacing="1" fill="#64748b">SUCCESSFUL LOGINS</text>
+      </g>
+      <g>
+        <rect x="608" y="220" width="152" height="86" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+        <text x="628" y="262" font-size="32" font-weight="700" fill="#0f172a">18</text>
+        <text x="628" y="288" font-size="12" letter-spacing="1" fill="#64748b">FINDINGS</text>
+      </g>
+      <g>
+        <rect x="776" y="220" width="152" height="86" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+        <text x="796" y="262" font-size="32" font-weight="700" fill="#0f172a">13</text>
+        <text x="796" y="288" font-size="12" letter-spacing="1" fill="#64748b">UNIQUE IPS</text>
+      </g>
+      <g>
+        <rect x="944" y="220" width="152" height="86" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+        <text x="964" y="262" font-size="32" font-weight="700" fill="#b91c1c">100<tspan font-size="18" fill="#64748b">/100</tspan></text>
+        <text x="964" y="288" font-size="12" letter-spacing="1" fill="#64748b">OVERALL RISK</text>
+      </g>
+    </g>
+
+    <!-- Findings -->
+    <rect x="104" y="326" width="992" height="218" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="128" y="360" font-size="19" font-weight="700" fill="#0f172a">Findings</text>
+    <g font-size="15.5" fill="#0f172a">
+      <rect x="128" y="380" width="86" height="24" rx="12" fill="#b91c1c"/>
+      <text x="171" y="396" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">critical</text>
+      <text x="232" y="397" font-weight="600">Brute-force login attempts from 203.0.113.45</text>
+      <text x="1072" y="397" fill="#64748b" text-anchor="end">100/100</text>
+
+      <rect x="128" y="420" width="86" height="24" rx="12" fill="#b91c1c"/>
+      <text x="171" y="436" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">critical</text>
+      <text x="232" y="437" font-weight="600">Successful login after 18 failures — account admin</text>
+      <text x="1072" y="437" fill="#64748b" text-anchor="end">100/100</text>
+
+      <rect x="128" y="460" width="86" height="24" rx="12" fill="#ea580c"/>
+      <text x="171" y="476" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">high</text>
+      <text x="232" y="477" font-weight="600">Possible port scan from 203.0.113.99 — 17 distinct ports</text>
+      <text x="1072" y="477" fill="#64748b" text-anchor="end">76/100</text>
+
+      <rect x="128" y="500" width="86" height="24" rx="12" fill="#d97706"/>
+      <text x="171" y="516" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">medium</text>
+      <text x="232" y="517" font-weight="600">Off-hours login by administrator at 03:08</text>
+      <text x="1072" y="517" fill="#64748b" text-anchor="end">55/100</text>
+    </g>
+
+    <!-- Timeline -->
+    <rect x="104" y="562" width="992" height="96" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="128" y="592" font-size="17" font-weight="700" fill="#0f172a">Timeline — events per hour</text>
+    <g fill="#0e7490">
+      <rect x="128" y="616" width="14" height="26" rx="3"/>
+      <rect x="156" y="604" width="14" height="38" rx="3" fill="#b91c1c"/>
+      <rect x="184" y="612" width="14" height="30" rx="3"/>
+      <rect x="212" y="634" width="14" height="8"  rx="3" fill="#94a3b8"/>
+      <rect x="268" y="612" width="14" height="30" rx="3"/>
+      <rect x="296" y="606" width="14" height="36" rx="3"/>
+      <rect x="324" y="610" width="14" height="32" rx="3"/>
+      <rect x="352" y="610" width="14" height="32" rx="3"/>
+      <rect x="380" y="630" width="14" height="12" rx="3" fill="#94a3b8"/>
+      <rect x="436" y="622" width="14" height="20" rx="3"/>
+    </g>
+    <text x="500" y="638" font-size="14" fill="#64748b">01:00 port scan · 02:00 brute force + web probing · 03:00 Windows compromise · 08:00 staff arrive</text>
+  </g>
+  <rect x="60" y="40" width="1080" height="640" rx="18" fill="none" stroke="#cbd5e1"/>
+</svg>

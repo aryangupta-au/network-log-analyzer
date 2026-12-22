@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Generated reports (regenerate with `python -m analyzer report ...`)
+reports/
+*.html
+!assets/*.svg
+
+# Local real logs must never be committed -- they can contain
+# usernames, IP addresses and other sensitive operational data.
+*.log
+!sample_logs/*.log
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
